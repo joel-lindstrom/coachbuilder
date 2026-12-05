@@ -1,45 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="The CoachBuilder prototype user guide: season planning, weekly reflections, and a reusable coaching library.">
-<meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#174d3d">
-<title>CoachBuilder | User guide</title>
-<style>
-:root {color-scheme:light;--green:#174d3d;--ink:#203a32;--muted:#52675c;--line:#d7e4dc;--pale:#eff5f1}
-* {box-sizing:border-box} body {margin:0;background:#fff;color:var(--ink);font:17px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-a{color:var(--green);text-underline-offset:4px} a:focus-visible{outline:3px solid #b5552e;outline-offset:5px}
-.wrap{max-width:1040px;margin:auto;padding:0 32px} header{padding:28px 0;border-bottom:1px solid var(--line)} .brand{font-weight:750;letter-spacing:-.5px;font-size:23px} header .wrap{display:flex;justify-content:space-between;align-items:center;gap:20px}.meta{font-size:14px;color:var(--muted)}
-.hero{padding:68px 0 44px;max-width:800px}.eyebrow{color:#934323;font-size:14px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}h1{font-size:clamp(38px,6vw,66px);line-height:1.08;letter-spacing:-2px;font-weight:650;margin:18px 0 24px;color:var(--green)}.intro{font-size:21px;max-width:710px;color:var(--muted)}.actions{display:flex;gap:14px;flex-wrap:wrap;margin:28px 0 16px}.button{display:inline-block;padding:12px 22px;border-radius:7px;background:var(--green);color:#fff;text-decoration:none;font-weight:650}.secondary{background:#fff;color:var(--green);border:1px solid var(--line)}
-.layout{display:grid;grid-template-columns:1.25fr 1fr;gap:64px;margin:12px 0 64px}h2{font-size:25px;line-height:1.3;letter-spacing:-.5px;margin:0 0 18px}ol{list-style:none;padding:0;margin:0}.chapter{display:flex;justify-content:space-between;gap:20px;padding:14px 0;border-top:1px solid var(--line)}.chapter span{color:var(--muted);white-space:nowrap;font-size:14px;padding-top:2px}.note{background:var(--pale);border-radius:12px;padding:27px;height:fit-content}.note h2{font-size:22px}.note p{margin:12px 0;font-size:16px}footer{border-top:1px solid var(--line);padding:24px 0 32px;color:var(--muted);font-size:14px}
-@media(max-width:680px){.wrap{padding:0 22px}.hero{padding:42px 0 32px}.layout{grid-template-columns:1fr;gap:28px;margin-bottom:40px}header .wrap{align-items:flex-start;flex-direction:column;gap:2px}.intro{font-size:19px}.button{text-align:center;flex:1}.chapter{font-size:16px}.note{padding:23px}}
-</style>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Purposeful seasons. Practical coaching. Create a season plan and build your coaching library.">
+<title>CoachBuilder · Your coaching workspace</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="workspace.css">
 </head>
 <body>
-<header><div class="wrap"><div class="brand">CoachBuilder</div><div class="meta">User guide · Simpler interface</div></div></header>
-<main class="wrap">
-<section class="hero" aria-labelledby="guide-title">
-<div class="eyebrow">For coaches &amp; library authors</div>
-<h1 id="guide-title">Plan a season.<br>Teach with purpose.</h1>
-<p class="intro">A practical guide to planning practices, recording what you learn, and building a library of drills, skills, and lessons.</p>
-<div class="actions"><a class="button" href="CoachBuilder-User-Guide.pdf">Read the guide</a><a class="button secondary" href="CoachBuilder-User-Guide.pdf" download>Download PDF</a></div>
-<p class="meta">10 pages · Updated December 4, 2026</p>
-</section>
-<div class="layout">
-<section aria-labelledby="contents"><h2 id="contents">Inside the guide</h2>
-<ol>
-<li class="chapter">Getting started &amp; how ingredients connect<span>Pages 1-2</span></li>
-<li class="chapter">Create a season<span>Pages 3-4</span></li>
-<li class="chapter">Prepare, coach &amp; reflect<span>Pages 5-6</span></li>
-<li class="chapter">Add skills, drills &amp; diagrams<span>Page 7</span></li>
-<li class="chapter">Build practice plans &amp; lessons<span>Pages 8-9</span></li>
-<li class="chapter">Save work &amp; troubleshoot<span>Page 10</span></li>
-</ol></section>
-<aside class="note" aria-labelledby="preview"><h2 id="preview">About this prototype</h2><p>The guide describes the current season-planning and library tools, including optional Bible lessons.</p><p>Work is saved in the browser. Shared accounts, library publishing, and live AI are not connected yet.</p><p>Use one editing tab and download backups regularly. The guide includes known issues and practical workarounds.</p></aside>
-</div>
-</main>
-<footer><div class="wrap">CoachBuilder user guide · This public page shares documentation only.</div></footer>
-</body>
-</html>
+<header class="app-header"><div class="header-inner"><a class="wordmark" href="#" onclick="navigate('home');return false" aria-label="CoachBuilder home"><img src="mark.svg" alt="" width="32" height="32">CoachBuilder</a><nav aria-label="Workspace"><button id="seasonsNav" onclick="navigate('home')">Seasons</button><button id="libraryNav" onclick="navigate('library')">Library</button></nav><button class="preview-label" onclick="showAbout()">Preview</button></div></header>
+<main id="app" tabindex="-1"></main>
+<footer class="app-footer"><span>CoachBuilder</span><a href="CoachBuilder-User-Guide.pdf" target="_blank" rel="noopener">User guide</a><button onclick="showAbout()">About this preview</button></footer>
+<dialog id="dialog" aria-labelledby="dialogTitle"></dialog><div id="notice" role="status" aria-live="polite"></div>
+<script src="seed.js"></script><script src="model.js"></script><script src="workspace.js"></script>
+</body></html>
