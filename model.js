@@ -1,11 +1,12 @@
-/* Browser-local prototype model. Published/saved versions are snapshots, never live joins. */
+/* Versioned browser-local coaching library and phase-based planning. */
 const CB = (() => {
   const clone = x => structuredClone(x);
   const id = () => crypto.randomUUID();
-  const traits = ['Teamwork','Perseverance','Courage','Encouragement','Respect','Responsibility','Humility','Gratitude','Trust','Discipline'];
+  const traits = ['Teamwork','Perseverance','Courage','Bravery','Encouragement','Respect','Responsibility','Humility','Gratitude','Trust','Discipline','Effort','Confidence','Consistency','Integrity','Self-control','Patience','Leadership','Faithfulness','Service','Love','Forgiveness'];
   const sports = ['Soccer','Basketball','Baseball'];
   const types = {drill:'Drill',practice:'Practice plan',character:'Character lesson',bible:'Bible lesson'};
-  const freshBrief = () => ({name:'',sport:'Soccer',age:10,ability:'Beginner',players:12,attendance:10,weeks:8,frequency:1,duration:60,experience:'New volunteer',goals:['passing','dribbling'],traits:['Teamwork','Perseverance'],faith:false,space:'Half field',equipment:'Balls, cones, bibs, small goals'});
+  const phaseNames = ['Warm-up with ball','Technical development','Small-group competition','Expanded game-related activity','Game application'];
+  const freshBrief = () => ({name:'',sport:'Soccer',age:10,ability:'Beginner',players:10,attendance:10,weeks:8,frequency:1,duration:60,experience:'New volunteer',goals:['passing','dribbling'],traits:['Teamwork','Perseverance'],faith:false,space:'Half field',equipment:'Balls, cones, bibs, small goals',availableEquipment:['balls','cones','bibs','goals'],frameworkId:'auto',teamContext:'Unspecified'});
   function seed() {
     const skills = [
       ['dribbling','Dribbling','Technical'],['passing','Passing','Technical'],['receiving','Receiving','Technical'],['shooting','Shooting','Technical'],['space','Finding space','Tactical'],['defending','Defending','Tactical'],['transition','Changing roles','Tactical']
@@ -18,102 +19,74 @@ const CB = (() => {
       items.push({...common,id:'character-'+i,type:'character',title:t.character+' in action',objective:t.behavior,behavior:t.behavior,lesson:'Introduce '+t.character.toLowerCase()+' before the activity. Notice and name a specific example when players demonstrate it.',question:'When did you show '+t.character.toLowerCase()+' today? What could you try next time?',minutes:3,blocks:[]});
     });
     items.push({id:'template-1',version:1,type:'practice',title:'Passing, receiving & teamwork',sport:'Soccer',ageMin:9,ageMax:10,ability:'Any',status:'ready',author:'CoachBuilder example',example:true,skills:['passing','receiving'],traits:['Teamwork'],objective:'Recognize a teammate and receive into space.',source:'Original example assembled from the prototype library.',blocks:[{itemId:'drill-2',version:1,minutes:25},{itemId:'drill-3',version:1,minutes:25},{itemId:'character-2',version:1,minutes:3}],notes:'Allow 7 minutes for arrival, water and transitions.'});
-    const db={schema:4,skills,items,seasons:[]}; addStarterLessons(db); return db;
+    const db={schema:4,skills,items,seasons:[]}; migrate(db); return db;
   }
-  function addStarterLessons(db) {
-    // Add new bundled drafts without replacing any local edit, review, or archive.
-    for (const lesson of STARTER_BIBLE_LESSONS) {
-      if (!db.items.some(item => item.id === lesson.id)) db.items.push(clone(lesson));
-    }
-  }
+
   function latest(db,includeRetired=false){const m=new Map();for(const x of db.items)if(!m.has(x.id)||m.get(x.id).version<x.version)m.set(x.id,x);return [...m.values()].filter(x=>includeRetired||x.status!=='retired');}
   const get=(db,itemId,version)=>db.items.find(x=>x.id===itemId&&x.version===version);
   const current=(db,itemId)=>latest(db,true).find(x=>x.id===itemId);
+  function frameworks(){return [[6,6,[8,8,10,5,20]],[7,8,[6,10,10,8,17]],[9,10,[6,10,10,10,15]],[11,18,[6,10,10,12,13]]].map(([lo,hi,t])=>({id:'age-'+lo,label:lo===hi?'U'+lo:'U'+lo+'–U'+hi,ageMin:lo,ageMax:hi,version:1,source:'CoachBuilder proposed timing defaults from Jesse’s December 5 manual. Older groups use the U11–U12 timing as an editable starting point.',slots:[{phase:1,kind:'drill',title:phaseNames[0],minutes:t[0]},{phase:2,kind:'drill',title:phaseNames[1],minutes:t[1]},{kind:'water',title:'Water',minutes:2},{phase:3,kind:'drill',title:phaseNames[2],minutes:t[2]},{phase:4,kind:'drill',title:phaseNames[3],minutes:t[3]},{kind:'water',title:'Water',minutes:2},{phase:5,kind:'drill',title:phaseNames[4],minutes:t[4]},{kind:'lesson',title:'Review & character',minutes:5}]}));}
+  function sampleActivities(){
+    const sets=[
+      ['passing',['passing','receiving','space'],[
+        ['Pass and find a new gate','Pairs pass through a cone gate, receive under control, then walk together to another open gate. Alternate feet when comfortable.','Look up, pass, and move.'],
+        ['Receive across your body','Groups of four use a square. Pass to the next corner, receive away from the cone, and follow the pass. Reverse direction halfway through.','Open your body before the ball arrives.'],
+        ['Keep the ball with a partner','Two attackers face one defender in a small grid. Complete a pass then carry the ball over the end line. Rotate the defender after each attempt.','Help beside the ball, not behind a defender.'],
+        ['Pass and support game','Play small-sided games with two goals. During this phase, notice passes followed by a supporting run. Pause briefly to show one helpful supporting angle.','Pass, then become an option again.'],
+        ['Passing in free play','Play small-sided soccer with normal scoring. Rotate players regularly and allow play to flow. Observe receiving and support without adding touch restrictions.','Notice who offers the next pass.']]],
+      ['dribbling',['dribbling'],[
+        ['Explore open space','Each player has a ball. Dribble inside a marked grid, change direction at a cone, and look for open space before the next touch.','Small touches, eyes up.'],
+        ['Turn and accelerate','Players work in pairs in separate lanes. Dribble to a cone, turn with the inside or sole of the foot, then accelerate back. Swap the leading player.','Control the turn, then change speed.'],
+        ['Beat one defender','Pairs play one attacker against one defender toward an end line. Attackers score by dribbling across under control. Switch roles after each short round.','Change direction before changing speed.'],
+        ['Find space in a game','Play small-sided games to two goals. Encourage players to notice open space and choose whether to dribble or pass. Use brief demonstrations between rounds.','Where can you carry the ball safely?'],
+        ['Dribbling in free play','Play small-sided soccer with normal scoring. Rotate players and let the game flow. Watch for controlled turns and purposeful carries into space.','Look for space before the next touch.']]]
+    ];
+    return sets.flatMap(([theme,skills,rows])=>rows.map(([title,steps,cue],i)=>({id:'phase-sample-'+theme+'-'+(i+1),version:1,type:'drill',title,sport:'Soccer',ageMin:9,ageMax:10,ability:'Any',status:'ready',reviewed:false,example:true,skills,traits:[],phases:[i+1],minutes:i===4?15:10,minMinutes:2,maxMinutes:60,playersMin:i>=3?4:2,playersMax:i>=3?12:12,repeatGroups:true,equipment:'Balls, cones, bibs, small goals',equipmentTags:i>=3?['balls','cones','bibs','goals']:['balls','cones'],setup:'Use a clearly marked grid. Split larger groups into parallel grids and rotate roles; keep waiting players involved.',steps,cue,objective:'Use '+theme+' with control and recognize useful space.',success:'Players try the coaching cue and make a purposeful decision.',easier:'Increase space and demonstrate slowly; use less defensive pressure.',harder:i===4?'Keep normal scoring and match opponents appropriately.':'Reduce space slightly or add active defensive pressure when players are ready.',author:'CoachBuilder sample',source:'Original demonstration activity; not reviewed by Jesse. Replace with reviewed library content for coaching use.',diagram:[],blocks:[]})));
+  }
+  function addStarterLessons(db){for(const x of STARTER_BIBLE_LESSONS)if(!db.items.some(y=>y.id===x.id))db.items.push(clone(x));}
+  function migrate(db){
+    if(![4,5].includes(db.schema)||!Array.isArray(db.items)||!Array.isArray(db.seasons)||!Array.isArray(db.skills))throw Error('Saved work has an unsupported format.');
+    addStarterLessons(db);
+    for(const x of sampleActivities())if(!db.items.some(y=>y.id===x.id))db.items.push(x);
+    const bundle=typeof JESSE_LIBRARY==='undefined'?{skills:[],items:[],guidance:[]}:JESSE_LIBRARY;
+    for(const x of bundle.skills||[])if(!db.skills.some(y=>y.id===x.id))db.skills.push(clone(x));
+    for(const x of bundle.items||[])if(!db.items.some(y=>y.id===x.id))db.items.push(clone(x));
+    db.guidance ||= [];
+    for(const x of bundle.guidance||[])if(!db.guidance.some(y=>y.id===x.id))db.guidance.push(clone(x));
+    db.organization ||= {name:"",logo:""};db.frameworks ||= frameworks();db.schema=5;db.storageRevision ||= 0;
+    return db;
+  }
   const suitable=(x,b)=>x.sport===b.sport&&b.age>=x.ageMin&&b.age<=x.ageMax&&(x.ability==='Any'||x.ability===b.ability);
-  function candidates(db,b,type){return latest(db).filter(x=>x.type===type&&x.status==='ready'&&(type!=='bible'||x.reviewed===true)&&suitable(x,b)&&(type!=='drill'||b.attendance>=x.playersMin&&b.attendance<=x.playersMax));}
-  function validateBrief(b,db){
-    const e=[];if(!b.name.trim())e.push('Give this season a name.');if(!sports.includes(b.sport))e.push('Choose a supported sport.');
-    for(const [k,lo,hi,label] of [['age',6,16,'Age'],['players',4,30,'Roster size'],['attendance',4,30,'Expected attendance'],['weeks',1,24,'Weeks'],['frequency',1,3,'Practices per week'],['duration',30,120,'Practice minutes']])if(!Number.isInteger(b[k])||b[k]<lo||b[k]>hi)e.push(`${label} must be a whole number from ${lo} to ${hi}.`);
-    if(b.attendance>b.players)e.push('Expected attendance cannot exceed roster size.');
-    if(!b.goals.length)e.push('Choose at least one skill goal.');
-    if(b.goals.some(k=>!db.skills.some(s=>s.id===k&&s.sport===b.sport)))e.push('Choose skills for the selected sport.');
-    if(!b.traits.length)e.push('Choose at least one character trait.');
-    if(b.traits.some(t=>!traits.includes(t)))e.push('Choose character traits from the available list.');
-    if(!['Beginner','Developing','Confident'].includes(b.ability))e.push('Choose a player experience level.');
-    const drills=candidates(db,b,'drill');
-    if(!drills.length)e.push('No ready drills fit this sport, age, ability and attendance. Add suitable drills to the library first.');
-    for(const g of b.goals)if(!drills.some(d=>d.skills.includes(g)))e.push(`Add a ready drill linked to ${db.skills.find(s=>s.id===g)?.name||g} for this group.`);
-    for(const t of b.traits)if(!candidates(db,b,'character').some(l=>l.traits.includes(t)))e.push(`Add a ready character lesson for ${t} that fits this group.`);
-    if(b.faith&&!candidates(db,b,'bible').length)e.push('Add a Bible lesson, review its text and mark it ready before including Bible lessons.');
-    return [...new Set(e)];
-  }
-  function validateItem(x,db){
-    const e=[];if(!x.title?.trim())e.push('Enter a title.');if(!sports.includes(x.sport))e.push('Choose a sport.');
-    if(!Number.isInteger(x.ageMin)||!Number.isInteger(x.ageMax)||x.ageMin<6||x.ageMax>16||x.ageMin>x.ageMax)e.push('Use an age range between 6 and 16, youngest first.');
-    if(x.status==='ready'&&!x.skills.length)e.push('Link at least one skill.');
-    if(x.skills.some(k=>!db.skills.some(s=>s.id===k&&s.sport===x.sport)))e.push('Linked skills must belong to this sport.');
-    if(x.status==='ready'){
-      if(!x.objective?.trim())e.push('Add a learning objective before marking ready.');
-      if(x.type==='drill'){
-        for(const k of ['setup','steps','cue','success'])if(!x[k]?.trim())e.push(`Add ${k==='cue'?'a coaching cue':k} before marking ready.`);
-        if(!Number.isInteger(x.playersMin)||!Number.isInteger(x.playersMax)||x.playersMin<1||x.playersMax<x.playersMin||x.playersMax>30)e.push('Use a valid player range (1–30).');
-        if(!Number.isInteger(x.minutes)||x.minutes<1||x.minutes>120)e.push('Suggested minutes must be 1–120.');
-      }
-      if(['character','bible'].includes(x.type)){
-        if(!x.traits.length)e.push('Link at least one character trait.');
-        if(!x.lesson?.trim()||!x.question?.trim()||!x.behavior?.trim())e.push('Add the lesson, discussion question and observable behavior.');
-        if(x.type==='bible'&&(!x.scripture?.trim()||!x.reviewed))e.push('Add a Scripture reference and confirm that you reviewed the Bible lesson.');
-      }
-      if(x.type==='practice'){
-        if(!x.blocks.some(b=>get(db,b.itemId,b.version)?.type==='drill'))e.push('Add at least one drill.');
-        if(!x.blocks.some(b=>get(db,b.itemId,b.version)?.type==='character'))e.push('Add a character lesson.');
-        for(const b of x.blocks){const item=get(db,b.itemId,b.version);if(!item||current(db,b.itemId)?.status==='retired'||item.status!=='ready')e.push('Every ingredient must be ready and available.');else if(item.sport!==x.sport||item.ageMin>x.ageMin||item.ageMax<x.ageMax||(item.ability!=='Any'&&item.ability!==x.ability))e.push(`${item.title} does not cover this plan’s sport, age or ability.`);if(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>120)e.push('Each block needs 1–120 whole minutes.');}
-        if(x.blocks.reduce((n,b)=>n+b.minutes,0)>120)e.push('Keep the practice plan within 120 minutes.');
-      }
+  const approved=x=>x.status==='ready'&&(!x.requiresReview||x.reviewed===true)&&(x.type!=='bible'||x.reviewed===true);
+  function grouping(x,n){if(n>=x.playersMin&&n<=x.playersMax)return {groups:1,smallest:n,largest:n};if(!x.repeatGroups)return null;const groups=Math.ceil(n/x.playersMax),smallest=Math.floor(n/groups),largest=Math.ceil(n/groups);return smallest>=x.playersMin?{groups,smallest,largest}:null;}
+  function candidates(db,b,type){return latest(db).filter(x=>x.type===type&&approved(x)&&suitable(x,b)&&(type!=='drill'||grouping(x,b.attendance)));}
+  function frameworkFor(db,b){return clone(b.frameworkSnapshot||db.frameworks.find(x=>x.id===b.frameworkId)||db.frameworks.find(x=>b.age>=x.ageMin&&b.age<=x.ageMax)||db.frameworks[0]);}
+  function validateFramework(f){const e=[],s=f.slots||[];if(s.length!==8)e.push('Keep five activities, two water breaks, and one closing lesson.');if(s.filter(x=>x.kind==='water').length!==2||s.filter(x=>x.kind==='lesson').length!==1||s.at(-1)?.kind!=='lesson')e.push('Keep two water breaks and finish with the review lesson.');if(s.filter(x=>x.kind==='drill').map(x=>x.phase).sort().join(',')!=='1,2,3,4,5')e.push('Include each of the five phases exactly once.');if(s.some(x=>!x.title?.trim()||!Number.isInteger(x.minutes)||x.minutes<1||x.minutes>60))e.push('Each block needs a title and 1–60 whole minutes.');if(s.filter(x=>x.kind==='lesson').some(x=>x.minutes<3))e.push('Allow at least three minutes for review and the lesson.');return e;}
+  function schedule(db,b){const f=frameworkFor(db,b),errors=validateFramework(f);if(errors.length)throw Error(errors.join('\n'));const slots=clone(f.slots),fixed=slots.filter(x=>x.kind!=='drill').reduce((n,x)=>n+x.minutes,0),active=slots.filter(x=>x.kind==='drill'),available=b.duration-fixed;if(available<active.length*2)throw Error('Practice is too short for this framework. Reduce fixed break/review times or increase practice length.');const total=active.reduce((n,x)=>n+x.minutes,0);let left=available;active.forEach((x,i)=>{x.minutes=i===active.length-1?left:Math.max(2,Math.min(left-2*(active.length-i-1),Math.round(x.minutes/total*available)));left-=x.minutes;});return slots;}
+  function phaseCandidates(db,b,phase,focus,minutes){return candidates(db,b,'drill').filter(x=>(x.phases||[]).includes(phase)&&x.skills.includes(focus)&&(!(x.phaseAgeRanges||[]).length||(x.phaseAgeRanges||[]).some(r=>r.phase===phase&&b.age>=r.ageMin&&b.age<=r.ageMax))&&minutes>=(x.minMinutes||1)&&minutes<=(x.maxMinutes||120)&&(x.equipmentTags||[]).every(t=>(b.availableEquipment||['balls','cones','bibs','goals']).includes(t)));}
+  function matchingLessons(db,b,trait){return candidates(db,b,b.faith?'bible':'character').filter(x=>x.traits.includes(trait));}
+  function validateBrief(b,db){const e=[];if(!b.name?.trim())e.push('Give this season a name.');if(!sports.includes(b.sport))e.push('Choose a supported sport.');for(const [k,lo,hi,label] of [['age',6,18,'Age division'],['players',4,30,'Roster size'],['attendance',4,30,'Expected attendance'],['weeks',1,24,'Weeks'],['frequency',1,3,'Practices per week'],['duration',30,120,'Practice minutes']])if(!Number.isInteger(b[k])||b[k]<lo||b[k]>hi)e.push(`${label} must be a whole number from ${lo} to ${hi}.`);if(b.attendance>b.players)e.push('Expected attendance cannot exceed roster size.');if(!b.goals?.length)e.push('Choose at least one skill goal.');if(b.goals?.some(k=>!db.skills.some(s=>s.id===k&&s.sport===b.sport)))e.push('Choose skills for the selected sport.');if(!b.traits?.length)e.push('Choose at least one character trait.');if(b.traits?.some(t=>!traits.includes(t)))e.push('Choose character traits from the available list.');if(!['Beginner','Developing','Confident'].includes(b.ability))e.push('Choose a player experience level.');let slots;try{slots=schedule(db,b);}catch(err){e.push(err.message);}if(slots)for(const g of b.goals||[])for(const slot of slots.filter(x=>x.kind==='drill'))if(!phaseCandidates(db,b,slot.phase,g,slot.minutes).length)e.push(`${db.skills.find(s=>s.id===g)?.name||g}: no ready activity fits phase ${slot.phase} (${slot.minutes} min), division, group and equipment. Review suitable drafts or adjust the framework.`);for(const t of b.traits||[])if(!matchingLessons(db,b,t).length)e.push(`Review and mark ready a ${b.faith?'Bible':'character'} lesson for ${t} that fits this group.`);return [...new Set(e)];}
+  function validateItem(x,db){const e=[];if(!x.title?.trim())e.push('Enter a title.');if(!sports.includes(x.sport))e.push('Choose a sport.');if(!Number.isInteger(x.ageMin)||!Number.isInteger(x.ageMax)||x.ageMin<6||x.ageMax>18||x.ageMin>x.ageMax)e.push('Use an age division range between 6 and 18, youngest first.');if(x.skills.some(k=>!db.skills.some(s=>s.id===k&&s.sport===x.sport)))e.push('Linked skills must belong to this sport.');if(x.status==='ready'){
+    if(!x.objective?.trim())e.push('Add a learning objective before marking ready.');
+    if(x.requiresReview&&!x.reviewed)e.push('Confirm your content review before marking this resource ready.');
+    if(x.type==='drill'){
+      if(!x.skills.length)e.push('Link at least one skill.');if(!x.phases?.length||x.phases.some(n=>![1,2,3,4,5].includes(n)))e.push('Choose at least one eligible practice phase.');for(const k of ['setup','steps','cue','success'])if(!x[k]?.trim())e.push(`Add ${k==='cue'?'a coaching cue':k} before marking ready.`);
+      if(!Number.isInteger(x.playersMin)||!Number.isInteger(x.playersMax)||x.playersMin<1||x.playersMax<x.playersMin||x.playersMax>30)e.push('Use a valid player range per group (1–30).');
+      const min=x.minMinutes||1,max=x.maxMinutes||120;if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max<min||max>120||!Number.isInteger(x.minutes)||x.minutes<min||x.minutes>max)e.push('Suggested minutes must fit the minimum and maximum duration (1–120).');
     }
-    return [...new Set(e)];
-  }
+    if(['character','bible'].includes(x.type)){if(!x.traits.length)e.push('Link at least one character trait.');if(!x.lesson?.trim()||!x.question?.trim()||!x.behavior?.trim())e.push('Add the lesson, discussion question and observable behavior.');if(x.requiresReview&&(!x.definition?.trim()||!x.challenge?.trim()))e.push('Add a definition and personal challenge.');if(x.type==='bible'&&(!x.scripture?.trim()||!x.reviewed))e.push('Add a Scripture reference and confirm your review.');if(x.type==='bible'&&x.requiresReview&&(!x.context?.trim()||!x.scriptureText?.trim()||!x.translation?.trim()))e.push('Add Scripture text, translation, and passage context.');}
+    if(x.type==='practice'){if(!x.blocks.some(b=>get(db,b.itemId,b.version)?.type==='drill'))e.push('Add at least one drill.');const lessons=x.blocks.filter(b=>['character','bible'].includes(get(db,b.itemId,b.version)?.type));if(lessons.length!==1)e.push('Include exactly one character or Bible lesson.');for(const b of x.blocks){const item=get(db,b.itemId,b.version);if(!item||current(db,b.itemId)?.status==='retired'||!approved(item))e.push('Every ingredient must be ready, reviewed when required, and available.');else if(item.sport!==x.sport||item.ageMin>x.ageMin||item.ageMax<x.ageMax||(item.ability!=='Any'&&item.ability!==x.ability))e.push(`${item.title} does not cover this plan’s sport, age or ability.`);if(!Number.isInteger(b.minutes)||b.minutes<1||b.minutes>120)e.push('Each block needs 1–120 whole minutes.');}if(x.blocks.reduce((n,b)=>n+b.minutes,0)>120)e.push('Keep the practice plan within 120 minutes.');}
+  }return [...new Set(e)];}
   function saveItem(db,item){const errors=validateItem(item,db);if(errors.length)throw Error(errors.join('\n'));const old=current(db,item.id);const value={...clone(item),id:item.id||id(),version:old?old.version+1:1,example:false,updatedAt:new Date().toISOString()};db.items.push(value);return value;}
+  function activityBlock(x,slot,b,stage){const group=grouping(x,b.attendance);const variant=(x.variants||[]).find(v=>(!v.ageMin||b.age>=v.ageMin)&&(!v.ageMax||b.age<=v.ageMax)&&(!v.ability||v.ability==='Any'||v.ability===b.ability));const variation=slot.phase===5?'Keep normal scoring, rotate roles, and allow play with minimal interruptions.':stage==='Revisit'||b.ability==='Beginner'?x.easier:stage==='Apply'||b.ability==='Confident'?x.harder:'';return {title:x.title,phaseTitle:slot.title,phase:slot.phase,minutes:slot.minutes,kind:'drill',instructions:x.steps+(variation?'\n\n'+variation:'')+(variant?'\n\n'+variant.label+': '+(variant.cue||variant.steps||''):''),grouping:group?`${group.groups} group${group.groups>1?'s':''} of ${group.smallest===group.largest?group.smallest:group.smallest+'–'+group.largest} players. Duplicate the equipment and space for each grid.`:'',item:clone(x)};}
   function makePractice(db,b,index,options={}){
-    const goal=options.focus||b.goals[index%b.goals.length];
-    const all=candidates(db,b,'drill').filter(d=>d.skills.includes(goal));
-    if(!all.length)throw Error('There is no ready drill for the selected focus and group.');
-    const drill=all[Math.floor(index/b.goals.length)%all.length];
-    const trait=b.traits[index%b.traits.length];const lesson=candidates(db,b,'character').find(l=>l.traits.includes(trait));
-    if(!lesson)throw Error('A matching character lesson is missing.');
-    const bible=b.faith?candidates(db,b,'bible')[index%candidates(db,b,'bible').length]:null;
-    if(b.faith&&!bible)throw Error('A reviewed Bible lesson is missing.');
-    const cycle=Math.floor(index/b.goals.length),stage=options.stage||(cycle===0?'Learn':cycle===1?'Revisit':'Apply');
-    const reflection=bible?6:3,breaks=4,available=b.duration-reflection-breaks,opening=Math.round(available*.25),focused=Math.round(available*.45),closing=available-opening-focused;
-    const group=`Plan for ${b.attendance} players. ${drill.setup}`;
-    return {id:id(),index,status:'planned',revision:1,brief:clone(b),title:drill.title,focus:goal,stage,objective:drill.objective,trait,blocks:[
-      {title:'Arrive & explore',minutes:opening,kind:'opening',instructions:`Introduce today’s goal: ${drill.objective} Demonstrate the selected activity, then let players try it with less pressure.`,item:clone(drill)},
-      {title:drill.title,minutes:focused,kind:'drill',instructions:drill.steps+'\n\n'+(stage==='Apply'?(drill.harder||'Let players apply the skill with fewer reminders.'):(drill.easier||'Demonstrate the activity and revisit the main coaching cue.')),item:clone(drill)},
-      {title:'Water & transitions',minutes:breaks,kind:'transition',instructions:'Pause for water and regroup between activities. Spread these minutes across the practice as needed.'},
-      {title:'Apply & observe',minutes:closing,kind:'application',instructions:`Repeat the activity with fewer coach reminders. Watch for: ${drill.success}`,item:clone(drill)},
-      {title:lesson.title,minutes:3,kind:'character',instructions:lesson.lesson,item:clone(lesson)},
-      ...(bible?[{title:bible.title,minutes:3,kind:'bible',instructions:bible.lesson,item:clone(bible)}]:[])
-    ],setup:group,note:options.note||'',createdAt:new Date().toISOString()};
+    const focus=options.focus||b.goals[index%b.goals.length],trait=options.trait||b.traits[index%b.traits.length];const cycle=Math.floor(index/b.goals.length),stage=options.stage||(cycle===0?'Learn':cycle===1?'Revisit':'Apply');const used=new Set(),lessons=matchingLessons(db,b,trait);if(!lessons.length)throw Error(`A ready, reviewed ${b.faith?'Bible':'character'} lesson for ${trait} is missing.`);
+    const blocks=schedule(db,b).map(slot=>{if(slot.kind==='water')return {...slot,instructions:'Pause for water, check how players are feeling, and regroup.'};if(slot.kind==='lesson'){const preferredLessons=lessons.some(x=>!x.example)?lessons.filter(x=>!x.example):lessons;const item=preferredLessons[index%preferredLessons.length];return {...slot,title:item.title,phaseTitle:slot.title,kind:item.type,item:clone(item),instructions:item.lesson};}const pool=phaseCandidates(db,b,slot.phase,focus,slot.minutes);if(!pool.length)throw Error(`No ready ${focus} activity fits phase ${slot.phase}, its time, division, attendance and equipment.`);pool.sort((a,c)=>Number(used.has(a.id))-Number(used.has(c.id))||Number(!!a.example)-Number(!!c.example));const preferred=pool.filter(x=>used.has(x.id)===used.has(pool[0].id)&&!!x.example===!!pool[0].example);const drill=preferred[cycle%preferred.length];used.add(drill.id);return activityBlock(drill,slot,b,stage);});
+    const name=db.skills.find(s=>s.id===focus)?.name||focus;return {id:id(),index,status:'planned',revision:1,brief:clone(b),title:name+' · '+stage.toLowerCase(),focus,stage,objective:'Develop '+name.toLowerCase()+' from ball work through game application.',trait,blocks,note:options.note||'',createdAt:new Date().toISOString(),framework:frameworkFor(db,b)};
   }
-  function buildSeason(db,b,existing){
-    const errors=validateBrief(b,db);if(errors.length)throw Error(errors.join('\n'));
-    const count=b.weeks*b.frequency;
-    if(existing?.practices.some((p,i)=>p.status==='completed'&&i>=count))throw Error('This schedule would remove a completed practice. Keep enough practices to preserve its history.');
-    const practices=Array.from({length:count},(_,i)=>existing?.practices[i]?.status==='completed'?clone(existing.practices[i]):({...makePractice(db,b,i),id:existing?.practices[i]?.id||id()}));
-    return {id:existing?.id||id(),brief:clone(b),practices,feedback:clone(existing?.feedback||[]),history:clone(existing?.history||[]),revision:(existing?.revision||0)+1,createdAt:existing?.createdAt||new Date().toISOString()};
-  }
-  function applyTemplate(db,season,index,template){
-    const p=season.practices[index],b=season.brief;
-    if(p.status==='completed')throw Error('Completed practices stay unchanged.');
-    if(!suitable(template,b)||template.status!=='ready')throw Error('This plan does not fit the group.');
-    const blocks=template.blocks.map(ref=>{const item=get(db,ref.itemId,ref.version);if(!item||current(db,ref.itemId)?.status==='retired'||item.status!=='ready'||!suitable(item,b))throw Error('An ingredient is unavailable or does not fit the group.');if(item.type==='drill'&&(b.attendance<item.playersMin||b.attendance>item.playersMax))throw Error(`${item.title} does not fit expected attendance.`);if(item.type==='bible'&&!b.faith)throw Error('This plan includes a Bible lesson; enable Bible lessons in season settings first.');return {title:item.title,minutes:ref.minutes,kind:item.type,item:clone(item),instructions:item.steps||item.lesson};});
-    if(!blocks.some(x=>x.kind==='character'))throw Error('Include a character lesson in the practice template.');
-    if(b.faith&&!blocks.some(x=>x.kind==='bible'))throw Error('This season includes Bible lessons. Add one to this template first.');
-    const total=blocks.reduce((n,x)=>n+x.minutes,0);if(total>b.duration)throw Error(`This template needs ${total} minutes; the season allows ${b.duration}. Edit the template or season first.`);
-    if(b.duration-total>10)throw Error(`This template leaves ${b.duration-total} minutes unplanned. Increase activity times or add ingredients before applying it.`);
-    if(total<b.duration)blocks.push({title:'Water, transitions & recap',minutes:b.duration-total,kind:'transition',instructions:template.notes||'Allow water breaks between activities and finish with a recap.'});
-    return {...clone(p),revision:p.revision+1,title:template.title,objective:template.objective,focus:template.skills[0]||p.focus,trait:blocks.find(x=>x.kind==='character')?.item?.traits?.[0]||p.trait,blocks,stage:'Template',template:{id:template.id,version:template.version},note:template.notes||''};
-  }
-  return {clone,id,traits,sports,types,freshBrief,seed,addStarterLessons,latest,get,current,suitable,candidates,validateBrief,validateItem,saveItem,makePractice,buildSeason,applyTemplate};
+  function buildSeason(db,brief,existing){const b=clone(brief);b.frameworkSnapshot=frameworkFor(db,b);const errors=validateBrief(b,db);if(errors.length)throw Error(errors.join('\n'));const count=b.weeks*b.frequency;if(existing?.practices.some((p,i)=>p.status==='completed'&&i>=count))throw Error('This schedule would remove a completed practice. Keep enough practices to preserve its history.');const practices=Array.from({length:count},(_,i)=>{const old=existing?.practices[i];if(old?.status==='completed')return clone(old);const config=x=>JSON.stringify(Object.fromEntries(Object.entries(x).filter(([k])=>!['name','weeks','frequency'].includes(k))));if(old&&config(existing.brief)===config(b))return clone(old);const options=old?.adjusted?{focus:old.focus,stage:old.stage,note:old.note,trait:old.trait}:{};const next=makePractice(db,b,i,options);return {...next,id:old?.id||next.id,revision:old?(old.revision||1)+1:1,adjusted:!!old?.adjusted};});return {id:existing?.id||id(),brief:b,practices,feedback:clone(existing?.feedback||[]),history:clone(existing?.history||[]),revision:(existing?.revision||0)+1,createdAt:existing?.createdAt||new Date().toISOString()};}
+  function applyTemplate(db,season,index,template){const p=season.practices[index],b=season.brief;if(p.status==='completed')throw Error('Completed practices stay unchanged.');if(!suitable(template,b)||!approved(template))throw Error('This plan does not fit the group.');const blocks=template.blocks.map(ref=>{const item=get(db,ref.itemId,ref.version);if(!item||current(db,ref.itemId)?.status==='retired'||!approved(item)||!suitable(item,b))throw Error('An ingredient is unavailable or does not fit the group.');if(item.type==='drill'&&!grouping(item,b.attendance))throw Error(`${item.title} does not fit expected attendance.`);return {title:item.title,minutes:ref.minutes,kind:item.type,item:clone(item),instructions:item.steps||item.lesson};});const lessons=blocks.filter(x=>['character','bible'].includes(x.kind));if(lessons.length!==1||lessons[0].kind!==(b.faith?'bible':'character'))throw Error('Include exactly one '+(b.faith?'Bible':'character')+' lesson for this season.');const total=blocks.reduce((n,x)=>n+x.minutes,0);if(total>b.duration)throw Error(`This template needs ${total} minutes; the season allows ${b.duration}.`);if(b.duration-total>10)throw Error(`This template leaves ${b.duration-total} minutes unplanned.`);if(total<b.duration)blocks.splice(blocks.length-1,0,{title:'Water & transitions',minutes:b.duration-total,kind:'water',instructions:template.notes||'Allow water breaks between activities.'});return {...clone(p),revision:p.revision+1,title:template.title,objective:template.objective,focus:template.skills[0]||p.focus,trait:lessons[0].item.traits[0]||p.trait,blocks,stage:'Template',template:{id:template.id,version:template.version},note:template.notes||'',adjusted:true};}
+  function validateLogo(meta){if(!['image/png','image/jpeg','image/webp'].includes(meta.type))return 'Use a PNG, JPEG, or WebP image.';if(!Number.isFinite(meta.size)||meta.size>2*1024*1024||meta.size<1)return 'Choose an image no larger than 2 MB.';if(!Number.isInteger(meta.width)||!Number.isInteger(meta.height)||Math.min(meta.width,meta.height)<64||Math.max(meta.width,meta.height)>2400)return 'Both dimensions must be between 64 and 2400 pixels.';if(meta.width/meta.height<0.2||meta.width/meta.height>5)return 'Use a logo between 1:5 and 5:1 in shape so it fits the header.';return '';}
+  return {validateLogo,clone,id,traits,sports,types,phaseNames,freshBrief,seed,migrate,frameworks,frameworkFor,validateFramework,schedule,phaseCandidates,matchingLessons,activityBlock,approved,grouping,addStarterLessons,latest,get,current,suitable,candidates,validateBrief,validateItem,saveItem,makePractice,buildSeason,applyTemplate};
 })();
 if(typeof module!=='undefined')module.exports=CB;

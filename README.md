@@ -1,19 +1,16 @@
-# CoachBuilder
+# CoachBuilder prototype · Release 7
 
-A runnable prototype for volunteer coaches to build a season, open practice plans, reflect on progress, and maintain a coaching library of skills, drills, practice plans, character lessons, and optional Bible lessons.
+[Open the app](https://joel-lindstrom.github.io/coachbuilder/) · [User guide](https://joel-lindstrom.github.io/coachbuilder/CoachBuilder-User-Guide.pdf?v=7)
 
-**[Open the app](https://joel-lindstrom.github.io/coachbuilder/)**
+Updated December 6, 2026.
 
-[Download the screenshot user guide](CoachBuilder-User-Guide.pdf)
+- Five practice phases, two water breaks, one theme-matched character or Bible lesson.
+- Editable age-band timing frameworks and rule-based ingredient selection by skills, age, ability, phase, timing, equipment and attendance.
+- 115 imported draft resources (82 drills, 16 general lessons, 17 Bible lessons including one incomplete outline), 17 earlier variations, 12 advisory guidance notes and 75 mapped illustrations.
+- Content review is a curriculum-authoring function, not approval of daily coach planning. Schools could own their content review; account roles are not connected.
+- Organization name and bounded logo on printable practice plans. PNG/JPEG/WebP, 2 MB maximum, each dimension 64–2400 pixels, aspect ratio 1:5–5:1, proportional display within 180×72 CSS pixels.
+- Versioned saved practices and reflections; protection against stale-tab overwrites.
 
-## Try it
+The app uses browser localStorage (coachbuilder-workspace-1). Data persists on that browser/device only. No accounts, cloud sync, shared school library, live AI, payments, or in-app backup restore. Download JSON backup from About this preview. Imported material stays draft pending editorial review. Original U9–U10 sample activities support exploration. Other groups require reviewed library coverage.
 
-Create a season, choose the team's age, experience, practice length, and skill goals, then build the plan. Use Library to review or add ingredients and link drills to skills. Bible lesson drafts must be reviewed and marked ready before they are eligible for planning.
-
-## Prototype behavior
-
-Planning currently uses rules to select and combine library ingredients; it does not call an AI service. Work is saved in localStorage in the current browser for this website. It is not shared across devices or coaches. Use About this preview → Download my work to export a backup.
-
-## Hosting
-
-This is a static app with no build step or backend. GitHub Pages serves the main branch's root folder. All required assets are included. To run locally, serve this folder with any static web server and open index.html.
+Static files served from main branch root via GitHub Pages. No build step.
